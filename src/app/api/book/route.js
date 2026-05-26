@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 export async function POST(request) {
   try {
     const body = await request.json();
-    const { studentId, studentName, date } = body;
+    const { studentId, studentName, date, sessionType, goal, speakingLevel } = body;
 
     if (!studentId || !studentName || !date) {
       return NextResponse.json(
@@ -28,7 +28,7 @@ export async function POST(request) {
 
     // 3. Google Sheets API: Append student registration row
     console.log(`[Google Sheets] Logging student booking to Spreadsheet ID: '1x_Spanish_Academy_Roster'`);
-    console.log(`[Google Sheets] Appended row: [${new Date().toISOString()}, ${studentName}, ${date}, ${mockMeetLink}]`);
+    console.log(`[Google Sheets] Appended row: [${new Date().toISOString()}, ${studentName}, ${date}, ${sessionType || "1-on-1"}, ${goal || "N/A"}, ${speakingLevel || "N/A"}, ${mockMeetLink}]`);
 
     // 4. Gmail API: Send confirmation email
     console.log(`[Gmail API] Dispatched confirmation email to student: ${studentName}`);
@@ -40,6 +40,9 @@ export async function POST(request) {
       eventId: mockEventId,
       meetLink: mockMeetLink,
       date,
+      sessionType: sessionType || "1-on-1",
+      goal: goal || "",
+      speakingLevel: speakingLevel || "",
       message: "Google Calendar & Meet successfully configured. Student notified."
     });
   } catch (error) {

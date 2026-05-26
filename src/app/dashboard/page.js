@@ -4,12 +4,16 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "../../context/auth-context";
+import { useLanguage } from "../../context/language-context";
+import { TRANSLATIONS } from "../../lib/translations";
 import { COURSES, MODULES } from "../../lib/curriculum";
 import { getBookings, getVocabMastery, getLeaderboard, getLessonsList, saveVocabCard } from "../../lib/db";
 
 export default function StudentDashboard() {
   const router = useRouter();
   const { user, profile, loading, refreshProfile, logout } = useAuth();
+  const { language, setLanguage } = useLanguage();
+  const t = TRANSLATIONS[language];
   
   const [bookings, setBookings] = useState([]);
   const [vocab, setVocab] = useState([]);
@@ -126,41 +130,65 @@ export default function StudentDashboard() {
               🧑‍🎓
             </div>
             <div className="flex flex-col gap-1">
-              <span className="text-xs font-bold text-muted uppercase tracking-wider">Student Profile</span>
+              <span className="text-xs font-bold text-muted uppercase tracking-wider">{t.dash_profile}</span>
               <h1 className="text-2xl font-serif font-bold text-foreground">
-                ¡Hola, {profile?.displayName || user.displayName || "Learner"}!
+                {t.dash_hola} {profile?.displayName || user.displayName || "Learner"}!
               </h1>
               <div className="flex items-center gap-3 mt-1">
                 <span className="text-xs font-semibold bg-secondary/15 text-secondary px-2.5 py-0.5 rounded-full">
-                  Level {currentLevel}
+                  {t.dash_level} {currentLevel}
                 </span>
                 <span className="text-xs font-semibold text-muted">
-                  {userXp} Total XP
+                  {userXp} {t.dash_total_xp}
                 </span>
               </div>
             </div>
           </div>
 
           <div className="flex items-center gap-4 flex-wrap">
+            {/* Language Toggle */}
+            <div className="flex items-center bg-muted-light/30 rounded-xl p-1 border border-muted-light/40">
+              <button
+                onClick={() => setLanguage("ENG")}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                  language === "ENG"
+                    ? "bg-primary text-white shadow-sm"
+                    : "text-muted hover:text-foreground"
+                }`}
+              >
+                ENG
+              </button>
+              <button
+                onClick={() => setLanguage("ESP")}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                  language === "ESP"
+                    ? "bg-primary text-white shadow-sm"
+                    : "text-muted hover:text-foreground"
+                }`}
+              >
+                ESP
+              </button>
+            </div>
+
             {/* Streak card */}
             <div className="glass-panel px-6 py-3.5 rounded-2xl flex items-center gap-3">
               <span className="text-3xl">🔥</span>
               <div className="flex flex-col">
-                <span className="text-lg font-black text-primary">{profile?.streak || 0} Days</span>
-                <span className="text-xxs text-muted uppercase font-semibold">Active Streak</span>
+                <span className="text-lg font-black text-primary">{profile?.streak || 0} {t.dash_streak}</span>
+                <span className="text-xxs text-muted uppercase font-semibold">{t.dash_active_streak}</span>
               </div>
             </div>
 
             {/* Level progression card */}
             <div className="glass-panel px-6 py-3.5 rounded-2xl flex flex-col gap-1 w-48">
               <div className="flex justify-between text-xs font-semibold">
-                <span className="text-muted">Progress to Lvl {currentLevel + 1}</span>
+                <span className="text-muted">{t.dash_progress_to} {currentLevel + 1}</span>
                 <span className="text-primary">{xpInCurrentLevel}%</span>
               </div>
               <div className="w-full bg-muted-light h-1.5 rounded-full overflow-hidden">
                 <div className="bg-primary h-1.5 rounded-full" style={{ width: `${xpInCurrentLevel}%` }} />
               </div>
-              <span className="text-xxs text-muted">{xpNeededForNext} XP to next level</span>
+              <span className="text-xxs text-muted">{xpNeededForNext} {t.dash_xp_next}</span>
             </div>
 
             {/* Teacher Dashboard Switch */}
@@ -169,7 +197,7 @@ export default function StudentDashboard() {
                 href="/admin"
                 className="bg-secondary hover:bg-secondary-hover text-white px-5 py-3 rounded-2xl text-xs font-bold transition-all shadow-md shadow-secondary/10 flex items-center gap-1.5"
               >
-                💼 Teacher Portal
+                💼 {t.dash_portal_switch}
               </Link>
             )}
 
@@ -180,7 +208,7 @@ export default function StudentDashboard() {
               }}
               className="border border-muted text-foreground hover:bg-muted-light/10 px-5 py-3 rounded-2xl text-xs font-bold transition-all cursor-pointer"
             >
-              Sign Out ➔
+              {t.dash_signout} ➔
             </button>
           </div>
         </div>
@@ -196,65 +224,69 @@ export default function StudentDashboard() {
           {nextLesson && (
             <div className="glass-panel p-6 sm:p-8 rounded-3xl bg-primary/5 border border-primary/20 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-6">
               <div className="flex-1">
-                <span className="text-xxs uppercase tracking-wider font-semibold text-primary font-sans">Recommended Next Lesson</span>
+                <span className="text-xxs uppercase tracking-wider font-semibold text-primary font-sans">{t.dash_next_title}</span>
                 <h2 className="text-xl font-serif font-black text-foreground mt-1 mb-2">
-                  {nextLesson.title}
+                  {t[`lesson_title_${nextLesson.id}`] || nextLesson.title}
                 </h2>
                 <p className="text-xs text-muted max-w-md">
-                  {nextLesson.objectives}
+                  {t[`lesson_obj_${nextLesson.id}`] || nextLesson.objectives}
                 </p>
               </div>
               <Link
                 href={`/learn/${nextLesson.id}`}
                 className="bg-primary hover:bg-primary-hover text-white font-semibold py-3 px-6 rounded-xl text-sm transition-all shadow-md shadow-primary/20 hover:scale-[1.01]"
               >
-                Start Lesson ➔
+                {t.dash_start_lesson} ➔
               </Link>
             </div>
           )}
 
           {/* Curriculum Path Explorer */}
           <div className="glass-panel p-6 sm:p-8 rounded-3xl flex flex-col gap-6">
-            <h2 className="text-xl font-serif font-bold text-foreground">Your Learning Journey</h2>
+            <h2 className="text-xl font-serif font-bold text-foreground">{t.dash_journey}</h2>
             
             <div className="flex flex-col gap-6">
               {Object.values(COURSES).map(course => (
                 <div key={course.id} className="border-b border-muted-light/30 pb-6 last:border-0 last:pb-0">
                   <div className="flex items-center gap-2 mb-4">
-                    <span className="text-sm font-black font-serif text-secondary">{course.title}</span>
+                    <span className="text-sm font-black font-serif text-secondary">{t[`course_title_${course.id}`] || course.title}</span>
                     <span className="text-xxs bg-secondary/15 text-secondary px-2 rounded-full font-bold uppercase">{course.level}</span>
                   </div>
 
                   <div className="grid md:grid-cols-2 gap-4">
                     {course.modules.map(modId => {
-                      const mod = MODULES[modId];
-                      if (!mod) return null;
-                      const modLessons = getModuleLessons(modId);
-                      return (
-                        <div key={mod.id} className="bg-background/40 border border-muted-light p-5 rounded-2xl flex flex-col justify-between">
-                          <div>
-                            <h4 className="text-sm font-serif font-bold text-foreground mb-1">{mod.title}</h4>
-                            <p className="text-xxs text-muted leading-relaxed mb-4">{mod.description}</p>
-                          </div>
-                          
-                          <div className="flex flex-col gap-2">
-                            {modLessons.length === 0 ? (
-                              <span className="text-xxs text-muted italic">No lessons online. Add lessons in CMS.</span>
-                            ) : (
-                              modLessons.map(les => (
-                                <Link
-                                  href={`/learn/${les.id}`}
-                                  key={les.id}
-                                  className="group flex justify-between items-center bg-background/90 p-2.5 rounded-xl border border-muted-light/60 text-xs font-semibold hover:border-primary transition-all"
-                                >
-                                  <span className="text-foreground group-hover:text-primary transition-colors">{les.title}</span>
-                                  <span className="text-xxs text-primary">Study ➔</span>
-                                </Link>
-                              ))
-                            )}
-                          </div>
-                        </div>
-                      );
+                       const mod = MODULES[modId];
+                       if (!mod) return null;
+                       const modLessons = getModuleLessons(modId);
+                       return (
+                         <div key={mod.id} className="bg-background/40 border border-muted-light p-5 rounded-2xl flex flex-col justify-between">
+                           <div>
+                             <h4 className="text-sm font-serif font-bold text-foreground mb-1">{t[`module_title_${mod.id}`] || mod.title}</h4>
+                             <p className="text-xxs text-muted leading-relaxed mb-4">{t[`module_desc_${mod.id}`] || mod.description}</p>
+                           </div>
+                           
+                           <div className="flex flex-col gap-2">
+                             {modLessons.length === 0 ? (
+                               <span className="text-xxs text-muted italic">
+                                 {language === "ENG" ? "No lessons online. Add lessons in CMS." : "No hay lecciones en línea. Agregue lecciones en el CMS."}
+                               </span>
+                             ) : (
+                               modLessons.map(les => (
+                                 <Link
+                                   href={`/learn/${les.id}`}
+                                   key={les.id}
+                                   className="group flex justify-between items-center bg-background/90 p-2.5 rounded-xl border border-muted-light/60 text-xs font-semibold hover:border-primary transition-all"
+                                 >
+                                   <span className="text-foreground group-hover:text-primary transition-colors">
+                                     {t[`lesson_title_${les.id}`] || les.title}
+                                   </span>
+                                   <span className="text-xxs text-primary">{language === "ENG" ? "Study ➔" : "Estudiar ➔"}</span>
+                                 </Link>
+                               ))
+                             )}
+                           </div>
+                         </div>
+                       );
                     })}
                   </div>
                 </div>
@@ -265,13 +297,13 @@ export default function StudentDashboard() {
           {/* Booked Live Classes */}
           <div className="glass-panel p-6 sm:p-8 rounded-3xl flex flex-col gap-6">
             <div className="flex justify-between items-center">
-              <h2 className="text-xl font-serif font-bold text-foreground">Scheduled Live Sessions</h2>
-              <Link href="/#booking" className="text-xs text-primary font-bold hover:underline">Book new class</Link>
+              <h2 className="text-xl font-serif font-bold text-foreground">{t.dash_scheduled}</h2>
+              <Link href="/#booking" className="text-xs text-primary font-bold hover:underline">{t.dash_book_new}</Link>
             </div>
 
             {bookings.length === 0 ? (
               <div className="text-center py-8 text-xs text-muted border border-dashed border-muted-light/60 rounded-2xl bg-background/30">
-                No active classes booked. Connect with the teacher to diagnose your speaking progress!
+                {t.dash_no_bookings}
               </div>
             ) : (
               <div className="flex flex-col gap-3">
@@ -280,8 +312,15 @@ export default function StudentDashboard() {
                     <div className="flex items-center gap-3">
                       <span className="text-2xl">📹</span>
                       <div className="flex flex-col">
-                        <span className="text-xs font-bold text-foreground">1-on-1 Coaching with Native Teacher</span>
-                        <span className="text-xxs text-muted mt-0.5">Date: {book.date.replace("T", " ")}</span>
+                        <span className="text-xs font-bold text-foreground">
+                          {book.sessionType === "group" ? t.book_type_group : t.book_type_1on1}
+                        </span>
+                        <span className="text-xxs text-muted mt-0.5">{language === "ENG" ? "Date" : "Fecha"}: {book.date.replace("T", " ")}</span>
+                        {book.goal && (
+                          <span className="text-xxs text-muted mt-0.5">
+                            {language === "ENG" ? "Goal" : "Objetivo"}: {book.goal} ({book.speakingLevel || "A1"})
+                          </span>
+                        )}
                       </div>
                     </div>
                     <div className="flex items-center gap-3 self-stretch sm:self-auto">
@@ -294,7 +333,7 @@ export default function StudentDashboard() {
                         rel="noreferrer"
                         className="bg-primary hover:bg-primary-hover text-white text-xs font-bold px-4 py-2 rounded-lg transition-colors flex-1 sm:flex-none text-center"
                       >
-                        Enter Google Meet
+                        {t.dash_enter_meet}
                       </a>
                     </div>
                   </div>
@@ -309,22 +348,22 @@ export default function StudentDashboard() {
           
           {/* SRS Spaced Repetition Study Deck Widget */}
           <div className="glass-panel p-6 rounded-3xl flex flex-col gap-4">
-            <h3 className="text-lg font-serif font-bold text-foreground">Spaced Repetition Deck</h3>
+            <h3 className="text-lg font-serif font-bold text-foreground">{t.dash_srs_title}</h3>
             <p className="text-xs text-muted leading-relaxed">
-              We schedule vocabulary reviews based on memory intervals to guarantee long-term retention.
+              {t.dash_srs_desc}
             </p>
 
             <div className="border border-muted-light/60 p-4 rounded-xl flex items-center justify-around bg-background/50">
               <div className="flex flex-col text-center">
                 <span className="text-lg font-black text-secondary">{vocab.length}</span>
-                <span className="text-xxs text-muted uppercase font-bold">Total Words</span>
+                <span className="text-xxs text-muted uppercase font-bold">{t.dash_srs_total}</span>
               </div>
               <div className="h-6 w-px bg-muted-light/60"></div>
               <div className="flex flex-col text-center">
                 <span className="text-lg font-black text-primary">
                   {vocab.filter(c => new Date(c.nextReviewDate) <= new Date()).length}
                 </span>
-                <span className="text-xxs text-muted uppercase font-bold">Due Reviews</span>
+                <span className="text-xxs text-muted uppercase font-bold">{t.dash_srs_due}</span>
               </div>
             </div>
 
@@ -334,23 +373,23 @@ export default function StudentDashboard() {
                   {studyFlipped ? (
                     <div>
                       <h4 className="text-xl font-bold font-serif text-secondary mb-1">{studyWord.word}</h4>
-                      <p className="text-sm font-semibold text-foreground">Meaning: {studyWord.word}</p>
+                      <p className="text-sm font-semibold text-foreground">{t.dash_srs_meaning}: {studyWord.word}</p>
                     </div>
                   ) : (
                     <div>
                       <h4 className="text-2xl font-bold font-serif text-primary mb-1">{studyWord.word}</h4>
-                      <span className="text-xxs text-muted uppercase">Front card</span>
+                      <span className="text-xxs text-muted uppercase">{t.dash_srs_front}</span>
                     </div>
                   )}
                 </div>
 
                 {studyFlipped ? (
                   <div className="flex flex-col gap-2">
-                    <span className="text-xxs text-center font-bold text-muted uppercase">Rate Recall:</span>
+                    <span className="text-xxs text-center font-bold text-muted uppercase">{t.dash_srs_rate}</span>
                     <div className="grid grid-cols-3 gap-1">
-                      <button onClick={() => handleStudyRate(1)} className="bg-red-500/10 text-red-500 py-1.5 rounded-lg text-xxs font-bold">Forgot</button>
-                      <button onClick={() => handleStudyRate(3)} className="bg-yellow-500/10 text-yellow-500 py-1.5 rounded-lg text-xxs font-bold">Hard</button>
-                      <button onClick={() => handleStudyRate(5)} className="bg-green-500/10 text-green-500 py-1.5 rounded-lg text-xxs font-bold">Perfect</button>
+                      <button onClick={() => handleStudyRate(1)} className="bg-red-500/10 text-red-500 py-1.5 rounded-lg text-xxs font-bold">{t.dash_srs_forgot}</button>
+                      <button onClick={() => handleStudyRate(3)} className="bg-yellow-500/10 text-yellow-500 py-1.5 rounded-lg text-xxs font-bold">{t.dash_srs_hard}</button>
+                      <button onClick={() => handleStudyRate(5)} className="bg-green-500/10 text-green-500 py-1.5 rounded-lg text-xxs font-bold">{t.dash_srs_perfect}</button>
                     </div>
                   </div>
                 ) : (
@@ -358,7 +397,7 @@ export default function StudentDashboard() {
                     onClick={() => setStudyFlipped(true)}
                     className="w-full bg-secondary hover:bg-secondary-hover text-white text-xs font-bold py-2 rounded-lg"
                   >
-                    Flip Card
+                    {t.dash_srs_flip}
                   </button>
                 )}
               </div>
@@ -368,18 +407,18 @@ export default function StudentDashboard() {
                 disabled={vocab.length === 0}
                 className="w-full bg-primary hover:bg-primary-hover disabled:bg-muted text-white text-xs font-bold py-3 rounded-xl transition-all shadow-md shadow-primary/10"
               >
-                Review Vocab Deck Now
+                {t.dash_srs_review_btn}
               </button>
             )}
           </div>
 
           {/* Badges Cabinet */}
           <div className="glass-panel p-6 rounded-3xl flex flex-col gap-4">
-            <h3 className="text-lg font-serif font-bold text-foreground">Badges Cabinet</h3>
+            <h3 className="text-lg font-serif font-bold text-foreground">{t.dash_badges_title}</h3>
             
             {(!profile?.badges || profile.badges.length === 0) ? (
               <div className="text-center py-6 text-xs text-muted border border-dashed border-muted-light/60 rounded-2xl">
-                Complete lessons and maintain streaks to earn achievements!
+                {t.dash_badges_empty}
               </div>
             ) : (
               <div className="grid grid-cols-2 gap-3">
@@ -399,7 +438,7 @@ export default function StudentDashboard() {
 
           {/* Leaderboard Widget */}
           <div className="glass-panel p-6 rounded-3xl flex flex-col gap-4">
-            <h3 className="text-lg font-serif font-bold text-foreground">Weekly Leaderboard</h3>
+            <h3 className="text-lg font-serif font-bold text-foreground">{t.dash_leaderboard_title}</h3>
             
             <div className="flex flex-col gap-2">
               {leaderboard.slice(0, 5).map((player, idx) => (
@@ -439,7 +478,7 @@ export default function StudentDashboard() {
 
       {/* Footer */}
       <footer className="w-full py-8 border-t border-muted-light/30 text-center text-xs text-muted bg-background/50">
-        <p>© 2026 Aprende con Alma. Student Progress Portal.</p>
+        <p>© 2026 {t.brand}. {language === "ENG" ? "Student Progress Portal." : "Portal de Progreso del Estudiante."}</p>
       </footer>
     </div>
   );

@@ -229,20 +229,27 @@ const localDbFallback = {
     return updatedCard;
   },
 
-  getBookings: (uid) => getLocalData(`bookings_${uid}`, []),
-  createBooking: (uid, studentName, dateStr) => {
-    const bookings = localDbFallback.getBookings(uid);
+  getBookings: (uid) => {
+    const all = getLocalData("bookings_all", []);
+    return all.filter(b => b.studentId === uid);
+  },
+  createBooking: (uid, studentName, dateStr, sessionType, goal, speakingLevel) => {
+    const all = getLocalData("bookings_all", []);
     const meetCode = Math.random().toString(36).substring(2, 5) + "-" + Math.random().toString(36).substring(2, 6) + "-" + Math.random().toString(36).substring(2, 5);
     const newBooking = {
       bookingId: `local_b_${Date.now()}`,
       studentId: uid,
       studentName,
       date: dateStr,
+      sessionType: sessionType || "1-on-1",
+      goal: goal || "",
+      speakingLevel: speakingLevel || "",
       status: "confirmed",
       meetLink: `https://meet.google.com/${meetCode}`
     };
-    bookings.push(newBooking);
-    setLocalData(`bookings_${uid}`, bookings);
+    all.push(newBooking);
+    setLocalData("bookings_all", all);
+    setLocalData(`bookings_${uid}`, all.filter(b => b.studentId === uid));
     return newBooking;
   },
   
@@ -570,8 +577,8 @@ export const getBookings = async (uid) => {
   }
 };
 
-export const createBooking = async (uid, studentName, dateStr) => {
-  if (!isFirebaseConfigured) return localDbFallback.createBooking(uid, studentName, dateStr);
+export const createBooking = async (uid, studentName, dateStr, sessionType, goal, speakingLevel) => {
+  if (!isFirebaseConfigured) return localDbFallback.createBooking(uid, studentName, dateStr, sessionType, goal, speakingLevel);
   try {
     const chars = "abcdefghijklmnopqrstuvwxyz";
     const meetCode = Array.from({length: 3}, () => chars[Math.floor(Math.random() * 26)]).join("") + "-" + 
@@ -582,6 +589,9 @@ export const createBooking = async (uid, studentName, dateStr) => {
       studentId: uid,
       studentName,
       date: dateStr,
+      sessionType: sessionType || "1-on-1",
+      goal: goal || "",
+      speakingLevel: speakingLevel || "",
       status: "confirmed",
       meetLink: `https://meet.google.com/${meetCode}`
     };
@@ -591,7 +601,7 @@ export const createBooking = async (uid, studentName, dateStr) => {
     return { ...newBooking, bookingId: docRef.id };
   } catch (error) {
     console.error("Firestore createBooking error:", error);
-    return localDbFallback.createBooking(uid, studentName, dateStr);
+    return localDbFallback.createBooking(uid, studentName, dateStr, sessionType, goal, speakingLevel);
   }
 };
 
@@ -683,7 +693,7 @@ export const getLoginLogs = async () => {
 
 // --- TEACHER CONSOLE READS (CMS OVERVIEWS) ---
 export const getAllBookings = async () => {
-  if (!isFirebaseConfigured) return localDbFallback.getBookings("mock_user_123");
+  if (!isFirebaseConfigured) return getLocalData("bookings_all", []);
   try {
     const snap = await getDocs(collection(db, "bookings"));
     return snap.docs.map(d => d.data());
